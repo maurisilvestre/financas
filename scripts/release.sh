@@ -5,6 +5,7 @@
 #   ./scripts/release.sh                 sugere a próxima versão, mostra as notas e pede confirmação
 #   ./scripts/release.sh v0.2.0          usa a versão informada
 #   ./scripts/release.sh --dry-run       só mostra as notas; não cria nada
+#   ./scripts/release.sh --yes           sem perguntas (usado pelo workflow do GitHub Actions)
 #
 # Precisa de: git, gh (logado: `gh auth login`). Não faz push da main: a release
 # aponta para o commit de publico/main e o GitHub cria a tag lá.
@@ -13,11 +14,13 @@ set -euo pipefail
 REMOTE="${RELEASE_REMOTE:-publico}"
 BASE="${RELEASE_BASE:-main}"
 DRY=0
+SIM=0
 VERSAO=""
 for a in "$@"; do
   case "$a" in
     --dry-run|-n) DRY=1 ;;
-    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --yes|-y) SIM=1 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     v[0-9]*.[0-9]*.[0-9]*) VERSAO="$a" ;;
     *) echo "Argumento desconhecido: $a (a versão é no formato v1.2.3)" >&2; exit 2 ;;
   esac
@@ -98,7 +101,7 @@ if [ -z "$VERSAO" ]; then
     IFS=. read -r MA MI PA <<< "${ULTIMA#v}"
     if [ -n "$MIGRATIONS" ] || grep -q '^novidades' "$ITENS"; then SUG="v$MA.$((MI + 1)).0"; else SUG="v$MA.$MI.$((PA + 1))"; fi
   fi
-  if [ "$DRY" = 1 ] || [ ! -t 0 ]; then VERSAO="$SUG"; else
+  if [ "$DRY" = 1 ] || [ "$SIM" = 1 ] || [ ! -t 0 ]; then VERSAO="$SUG"; else
     read -r -p "Versão [$SUG]: " VERSAO; VERSAO="${VERSAO:-$SUG}"
     case "$VERSAO" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "Formato inválido (use v1.2.3)." >&2; exit 2 ;; esac
   fi
@@ -145,7 +148,7 @@ echo "-------------------------------------------------------------------"
 
 if [ "$DRY" = 1 ]; then echo "(simulação: nada foi criado)"; exit 0; fi
 
-if [ -t 0 ]; then
+if [ -t 0 ] && [ "$SIM" = 0 ]; then
   read -r -p "Criar a tag $VERSAO e a release no GitHub? [s/N] " r
   case "$r" in s|S|sim) ;; *) echo "Cancelado."; exit 1 ;; esac
 fi
