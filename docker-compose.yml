@@ -41,6 +41,9 @@ services:
   db:
     image: postgres:18-alpine
     restart: unless-stopped
+    # Servidor modesto e dividido com outros serviços: reserva de memória e prioridade de CPU.
+    mem_reservation: 256m
+    cpu_shares: 2048
     environment:
       POSTGRES_DB: financas
       POSTGRES_USER: postgres
@@ -119,6 +122,8 @@ services:
     <<: [*sync-image, *hardening]
     command: ["web"]
     restart: unless-stopped
+    mem_reservation: 256m
+    cpu_shares: 2048
     environment:
       <<: *user-db
       WEB_LISTEN_HOST: 0.0.0.0
