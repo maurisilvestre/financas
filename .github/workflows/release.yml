@@ -1,0 +1,46 @@
+name: Release
+
+# Só manual: Actions > Release > Run workflow. Nada de release a cada merge.
+on:
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão (ex.: v0.2.0). Vazia = a sugerida pelo script'
+        required: false
+        default: ''
+      simulacao:
+        description: 'Simulação: só mostra as notas, não cria tag nem release'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_REMOTE: origin
+      RELEASE_BASE: main
+      VERSAO: ${{ inputs.versao }}
+      SIMULACAO: ${{ inputs.simulacao }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - name: Gerar notas e criar a release
+        run: |
+          set -euo pipefail
+          args=(--yes)
+          [ "$SIMULACAO" = "true" ] && args+=(--dry-run)
+          [ -n "$VERSAO" ] && args+=("$VERSAO")
+          ./scripts/release.sh "${args[@]}"
+          if [ "$SIMULACAO" = "true" ]; then echo "Simulação: nada foi criado." >> "$GITHUB_STEP_SUMMARY"; fi

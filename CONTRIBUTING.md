@@ -47,3 +47,30 @@ As regras completas estão em [CLAUDE.md](CLAUDE.md), que também serve de guia 
 - `npm run typecheck` e os testes dos dois pacotes passando.
 - Se mudar algo visível, descreva o antes e o depois (prints só com dados inventados).
 - Mudanças nas defesas de segurança (Host, Origin, CSP, papéis do banco, o que vai para a IA) precisam de justificativa e de teste.
+
+## Lançar uma versão (quem mantém o projeto)
+
+As versões seguem [SemVer](https://semver.org/lang/pt-BR/) (`v0.1.0`, `v0.2.0`...) e saem como GitHub Release, com notas geradas dos PRs mergeados na `main` desde a última tag. Nada é lançado sozinho a cada merge: você decide quando.
+
+**Pelo GitHub (o caminho normal):** faça o merge dos PRs, abra **Actions > Release > Run workflow** e preencha:
+
+- **Versão:** vazia usa a sugerida pelo script; ou escreva `v0.2.0`.
+- **Simulação:** marcada por padrão. Só mostra as notas no log, sem criar nada. Rode assim primeiro, confira, e rode de novo com a simulação desmarcada para criar a tag e a release.
+
+O workflow (`.github/workflows/release.yml`) roda `scripts/release.sh --yes` sobre a `main`, com o `GITHUB_TOKEN` e `contents: write`.
+
+**Pela máquina local** (qualquer uma com `git` e `gh` logado):
+
+```bash
+./scripts/release.sh --dry-run   # só mostra as notas e a versão sugerida; não cria nada
+./scripts/release.sh             # sugere a versão, mostra as notas, pede confirmação e cria tag + release
+./scripts/release.sh v0.2.0      # com a versão escolhida
+./scripts/release.sh --yes       # sem perguntas (é o que o workflow usa)
+```
+
+O script usa o commit de `publico/main` (`origin/main` no workflow), não dá push na `main` e não faz deploy: a tag nasce no GitHub, junto com a release.
+
+- **Versão sugerida:** a primeira é `v0.1.0`. Depois, sobe o "minor" se houver migration nova ou novidade, senão o "patch". Antes da 1.0, mudança incompatível também sobe o "minor".
+- **Agrupamento das notas:** pela label do PR (`novidade`, `correção`, `desempenho`, `documentação`; `sem-notas` ou `outros` vai para "Outros") ou, sem label, pelo prefixo do título (`Desempenho: ...`, `Docs: ...`, `Correção: ...`, `Novo: ...`). O que não casar vai para "Outros". Commits direto na `main` entram pelo assunto.
+- **Atualização:** o corpo da release traz os comandos para atualizar e lista as migrations novas (arquivos novos em `db/migrations` desde a última tag), com o aviso de backup.
+- Escreva títulos de PR que façam sentido para quem usa o app, sem dados reais: eles viram o texto da release.
