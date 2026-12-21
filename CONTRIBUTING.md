@@ -47,3 +47,20 @@ As regras completas estão em [CLAUDE.md](CLAUDE.md), que também serve de guia 
 - `npm run typecheck` e os testes dos dois pacotes passando.
 - Se mudar algo visível, descreva o antes e o depois (prints só com dados inventados).
 - Mudanças nas defesas de segurança (Host, Origin, CSP, papéis do banco, o que vai para a IA) precisam de justificativa e de teste.
+
+## Lançar uma versão (quem mantém o projeto)
+
+As versões seguem [SemVer](https://semver.org/lang/pt-BR/) (`v0.1.0`, `v0.2.0`...) e saem como GitHub Release, com notas geradas dos PRs mergeados na `main` desde a última tag.
+
+```bash
+./scripts/release.sh --dry-run   # só mostra as notas e a versão sugerida; não cria nada
+./scripts/release.sh             # sugere a versão, mostra as notas, pede confirmação e cria tag + release
+./scripts/release.sh v0.2.0      # com a versão escolhida
+```
+
+Precisa do `gh` logado. O script usa o commit de `publico/main` (faça o merge dos PRs antes), não dá push na `main` e não faz deploy: a tag nasce no GitHub, junto com a release.
+
+- **Versão sugerida:** a primeira é `v0.1.0`. Depois, sobe o "minor" se houver migration nova ou novidade, senão o "patch". Antes da 1.0, mudança incompatível também sobe o "minor".
+- **Agrupamento das notas:** pela label do PR (`novidade`, `correção`, `desempenho`, `documentação`; `sem-notas` ou `outros` vai para "Outros") ou, sem label, pelo prefixo do título (`Desempenho: ...`, `Docs: ...`, `Correção: ...`, `Novo: ...`). O que não casar vai para "Outros". Commits direto na `main` entram pelo assunto.
+- **Atualização:** o corpo da release traz os comandos para atualizar e lista as migrations novas (arquivos novos em `db/migrations` desde a última tag), com o aviso de backup.
+- Escreva títulos de PR que façam sentido para quem usa o app, sem dados reais: eles viram o texto da release.
